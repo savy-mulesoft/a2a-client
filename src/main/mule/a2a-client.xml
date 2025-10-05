@@ -22,20 +22,38 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 
 	<!-- Serve the main UI -->
 	<flow name="serve-ui-flow" doc:id="serve-ui-flow">
-		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/" />
-		<set-payload value="#[readUrl('classpath://web/index.html', 'text/plain')]" doc:name="Load HTML" mimeType="text/html"/>
+		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/">
+			<http:response>
+				<http:headers><![CDATA[#[{
+					'Content-Type': 'text/html; charset=utf-8'
+				}]]]></http:headers>
+			</http:response>
+		</http:listener>
+		<set-payload value="#[readUrl('classpath://web/index.html', 'text/plain')]" doc:name="Load HTML"/>
 	</flow>
 	
 	<!-- Serve CSS files -->
 	<flow name="serve-css-flow" doc:id="serve-css-flow">
-		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/assets/styles.css" />
-		<set-payload value="#[readUrl('classpath://web/assets/styles.css', 'text/plain')]" doc:name="Load CSS" mimeType="text/css"/>
+		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/assets/styles.css">
+			<http:response>
+				<http:headers><![CDATA[#[{
+					'Content-Type': 'text/css; charset=utf-8'
+				}]]]></http:headers>
+			</http:response>
+		</http:listener>
+		<set-payload value="#[readUrl('classpath://web/assets/styles.css', 'text/plain')]" doc:name="Load CSS"/>
 	</flow>
 	
 	<!-- Serve JS files -->
 	<flow name="serve-js-flow" doc:id="serve-js-flow">
-		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/assets/app.js" />
-		<set-payload value="#[readUrl('classpath://web/assets/app.js', 'text/plain')]" doc:name="Load JS" mimeType="application/javascript"/>
+		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/assets/app.js">
+			<http:response>
+				<http:headers><![CDATA[#[{
+					'Content-Type': 'application/javascript; charset=utf-8'
+				}]]]></http:headers>
+			</http:response>
+		</http:listener>
+		<set-payload value="#[readUrl('classpath://web/assets/app.js', 'text/plain')]" doc:name="Load JS"/>
 	</flow>
 
 
