@@ -171,6 +171,18 @@ class A2AClient {
         this.renderAgents();
     }
 
+    removeAgent(agentId) {
+        // Confirm deletion
+        const agent = this.onboardedAgents.find(a => a.id === agentId);
+        if (!agent) return;
+        
+        if (confirm(`Are you sure you want to remove "${agent.name}"?`)) {
+            this.onboardedAgents = this.onboardedAgents.filter(a => a.id !== agentId);
+            this.renderAgents();
+            this.showStatus(`Agent "${agent.name}" removed successfully`, 'success');
+        }
+    }
+
     updateAgentCard(agent) {
         const agentCard = document.querySelector(`[data-agent-id="${agent.id}"]`);
         if (agentCard) {
@@ -202,6 +214,7 @@ class A2AClient {
 
         container.innerHTML = this.onboardedAgents.map(agent => `
             <div class="agent-card" data-agent-id="${agent.id}">
+                <button class="agent-close-btn" onclick="a2aClient.removeAgent('${agent.id}')" title="Remove agent">×</button>
                 <h3>${this.escapeHtml(agent.name)}</h3>
                 <p>${this.escapeHtml(agent.description)}</p>
                 <div class="agent-url">${this.escapeHtml(agent.url)}</div>
