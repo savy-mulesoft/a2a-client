@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<!-- HTTP Listener Configuration -->
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config">
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	
+	<!-- HTTP Request Configuration for A2A calls -->
+	<http:request-config name="HTTP_Request_configuration" doc:name="HTTP Request configuration">
+		<http:request-connection />
+	</http:request-config>
+
+	<!-- Global Variable to store onboarded agents -->
+	<global-property doc:name="Global Property" name="onboarded.agents" value="[]" />
+
+	<!-- Serve the main UI -->
+	<flow name="serve-ui-flow" doc:id="serve-ui-flow">
+		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/" />
+		<set-payload value="A2A Client API is running. Use /api/chat, /api/onboard, /api/skills endpoints. For UI, go to http://localhost:8082" doc:name="Set Payload"/>
+		<set-variable value="#[{'Content-Type': 'text/plain'}]" doc:name="Set Variable" variableName="headers"/>
+	</flow>
+
+
+	<!-- Onboard A2A Agent -->
+	<flow name="onboard-agent-flow" doc:id="onboard-agent-flow">
+		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/api/onboard" allowedMethods="POST" />
+		<ee:transform doc:name="Parse Request">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+			<ee:variables>
+				<ee:set-variable variableName="agentUrl"><![CDATA[%dw 2.0
+output application/java
+---
+payload.url]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<try doc:name="Try">
+			<!-- Call the agent's capabilities endpoint -->
+			<http:request method="GET" doc:name="Get Agent Capabilities" config-ref="HTTP_Request_configuration" url="#[vars.agentUrl ++ '/.well-known/agent.json']">
+				<http:headers><![CDATA[#[{
+					"Accept": "application/json",
+					"Content-Type": "application/json"
+				}]]]></http:headers>
+			</http:request>
+			<ee:transform doc:name="Process Agent Response">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	success: true,
+	agent: {
+		id: uuid(),
+		url: vars.agentUrl,
+		name: payload.name default "Unknown Agent",
+		description: payload.description default "No description available",
+		skills: payload.skills default [],
+		capabilities: payload,
+		onboardedAt: now()
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+			<error-handler>
+				<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" type="ANY">
+					<ee:transform doc:name="Error Response">
+						<ee:message>
+							<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	success: false,
+	error: "Failed to onboard agent: " ++ (vars.error.description default "Unknown error"),
+	details: vars.error.detailedDescription default ""
+}]]></ee:set-payload>
+						</ee:message>
+					</ee:transform>
+				</on-error-continue>
+			</error-handler>
+		</try>
+	</flow>
+
+	<!-- Chat with A2A Agent -->
+	<flow name="chat-with-agent-flow" doc:id="chat-with-agent-flow">
+		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/api/chat" allowedMethods="POST" />
+		<ee:transform doc:name="Parse Chat Request">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+			<ee:variables>
+				<ee:set-variable variableName="agentUrl"><![CDATA[%dw 2.0
+output application/java
+---
+payload.agentUrl]]></ee:set-variable>
+				<ee:set-variable variableName="message"><![CDATA[%dw 2.0
+output application/java
+---
+payload.message]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<try doc:name="Try">
+			<!-- Send A2A compliant message to agent -->
+			<http:request method="POST" doc:name="Send Message to Agent" config-ref="HTTP_Request_configuration" url="#[(vars.agentUrl default '')]" responseTimeout="120000">
+				<http:body><![CDATA[#[%dw 2.0
+output application/json
+---
+{
+	"jsonrpc": "2.0",
+	"id": "req_" ++ uuid(),
+	"method": "message/send",
+	"params": {
+		"message": {
+			"role": "user",
+			"parts": [
+				{
+					"kind": "text",
+					"text": vars.message
+				}
+			]
+		}
+	}
+}]]]></http:body>
+				<http:headers><![CDATA[#[{
+					"Accept": "application/json",
+					"Content-Type": "application/json",
+					"User-Agent": "A2A-Client/1.0.0"
+				}]]]></http:headers>
+			</http:request>
+			<ee:transform doc:name="Process Agent Response">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	success: true,
+	response: payload.result.status.message.parts[0].text default payload.result.message.parts[0].text default payload.message default payload,
+	timestamp: now(),
+	agentUrl: vars.agentUrl
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+			<error-handler>
+				<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" type="ANY">
+					<ee:transform doc:name="Chat Error Response">
+						<ee:message>
+							<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	success: false,
+	error: "Failed to communicate with agent: " ++ (error.description default "Unknown error"),
+	details: error.detailedDescription default error.cause.message default "",
+	errorType: error.errorType default "UNKNOWN",
+	agentUrl: vars.agentUrl,
+	timestamp: now()
+}]]></ee:set-payload>
+						</ee:message>
+					</ee:transform>
+				</on-error-continue>
+			</error-handler>
+		</try>
+	</flow>
+
+	<!-- Get Agent Skills -->
+	<flow name="get-agent-skills-flow" doc:id="get-agent-skills-flow">
+		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/api/skills" allowedMethods="GET" />
+		<ee:transform doc:name="Get Agent URL from Query">
+			<ee:variables>
+				<ee:set-variable variableName="agentUrl"><![CDATA[%dw 2.0
+output application/java
+---
+attributes.queryParams.agentUrl]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<try doc:name="Try">
+			<http:request method="GET" doc:name="Get Agent Skills" config-ref="HTTP_Request_configuration" url="#[(vars.agentUrl default '') ++ '/.well-known/agent.json']">
+				<http:headers><![CDATA[#[{
+					"Accept": "application/json",
+					"Content-Type": "application/json"
+				}]]]></http:headers>
+			</http:request>
+			<ee:transform doc:name="Process Skills Response">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	success: true,
+	skills: payload.skills default payload default [],
+	agentUrl: vars.agentUrl
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+			<error-handler>
+				<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" type="ANY">
+					<ee:transform doc:name="Skills Error Response">
+						<ee:message>
+							<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	success: false,
+	error: "Failed to get agent skills: Unknown error",
+	skills: [],
+	agentUrl: vars.agentUrl
+}]]></ee:set-payload>
+						</ee:message>
+					</ee:transform>
+				</on-error-continue>
+			</error-handler>
+		</try>
+	</flow>
+
+</mule>

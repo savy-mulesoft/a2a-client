@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A2A Client - Agent Management</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="header-text">
+                    <h1>A2A Client - Agent Management</h1>
+                    <p>Onboard and interact with A2A agents</p>
+                </div>
+            </div>
+        </header>
+
+        <section class="onboard-section">
+            <div class="card">
+                <h2>Add New A2A Agent</h2>
+                <form id="onboardForm">
+                    <div class="form-group">
+                        <label for="agentUrl">Agent URL:</label>
+                        <input 
+                            type="url" 
+                            id="agentUrl" 
+                            name="agentUrl" 
+                            value="http://ec2-44-211-229-82.compute-1.amazonaws.com:8081/external-azure-fins/"
+                            placeholder="http://ec2-44-211-229-82.compute-1.amazonaws.com:8081/external-azure-fins/"
+                            required
+                        >
+                    </div>
+                    <button type="submit" class="btn btn-primary">Go - Onboard Agent</button>
+                </form>
+                <div id="onboardStatus" class="status-message"></div>
+            </div>
+        </section>
+
+        <section class="agents-section">
+            <h2>Onboarded Agents</h2>
+            <div id="agentsContainer" class="agents-grid">
+                <!-- Agent cards will be dynamically added here -->
+            </div>
+        </section>
+    </div>
+
+    <!-- Chat Modal -->
+    <div id="chatModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="chatAgentName">Chat with Agent</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="chatMessages" class="chat-messages"></div>
+                <div class="chat-input-container">
+                    <input type="text" id="chatInput" placeholder="Type your message..." />
+                    <button id="sendMessage" class="btn btn-primary">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <p>Processing...</p>
+    </div>
+
+    <script src="/assets/app.js"></script>
+</body>
+</html>
