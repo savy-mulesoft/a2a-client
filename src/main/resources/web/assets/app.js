@@ -356,15 +356,15 @@ class A2AClient {
                 
                 // For 4XX errors (client errors like PII detection)
                 if (statusCode >= 400 && statusCode < 500) {
-                    errorMessage = `⚠️ Request Issue (${statusCode}):\n\n${errorMessage}`;
+                    errorMessage = `⚠️ Your request could not be fulfilled\n\n${errorMessage}`;
                 }
                 // For 5XX errors (server errors)
                 else if (statusCode >= 500) {
-                    errorMessage = `❌ Server Error (${statusCode}):\n\n${errorMessage}`;
+                    errorMessage = `❌ Your request could not be fulfilled\n\n${errorMessage}`;
                 }
                 // For other errors
                 else {
-                    errorMessage = `❌ Request failed:\n\n${errorMessage}`;
+                    errorMessage = `❌ Your request could not be fulfilled\n\n${errorMessage}`;
                 }
                 
                 this.addChatMessage(errorMessage, 'error', false, debugInfo);
@@ -391,7 +391,7 @@ class A2AClient {
                 timestamp: new Date().toISOString()
             };
             
-            this.addChatMessage('❌ Network Error:\n\nFailed to connect to the agent. Please check your connection and try again.', 'error', false, debugInfo);
+            this.addChatMessage('❌ Your request could not be fulfilled\n\nFailed to connect to the agent. Please check your connection and try again.', 'error', false, debugInfo);
         }
     }
 

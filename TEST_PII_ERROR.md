@@ -34,7 +34,7 @@ Failed to communicate with agent: HTTP POST on resource 'http://...' failed: una
 
 ### After (What you'll see now):
 ```
-⚠️ Request Issue (401):
+⚠️ Your request could not be fulfilled
 
 Request contains PII data: 
 `[
@@ -51,7 +51,7 @@ Request contains PII data:
 
 ### 4XX Errors (Client Errors)
 - **Icon:** ⚠️ (Warning)
-- **Format:** `⚠️ Request Issue (4XX):\n\n[Full error message from agent]`
+- **Format:** `⚠️ Your request could not be fulfilled\n\n[Full error message from agent]`
 - **Examples:**
   - 401: PII detection
   - 400: Bad request format
@@ -60,7 +60,7 @@ Request contains PII data:
 
 ### 5XX Errors (Server Errors)
 - **Icon:** ❌ (Error)
-- **Format:** `❌ Server Error (5XX):\n\nServer error occurred (Status 5XX). The agent may be experiencing issues.`
+- **Format:** `❌ Your request could not be fulfilled\n\n[Error details]`
 - **Examples:**
   - 500: Internal server error
   - 502: Bad gateway
@@ -69,7 +69,7 @@ Request contains PII data:
 
 ### Network Errors
 - **Icon:** ❌ (Error)
-- **Format:** `❌ Network Error:\n\nFailed to connect to the agent. Please check your connection and try again.`
+- **Format:** `❌ Your request could not be fulfilled\n\nFailed to connect to the agent. Please check your connection and try again.`
 
 ## Testing
 
@@ -112,11 +112,11 @@ const statusCode = result.statusCode || response.status;
 
 // For 4XX errors (client errors like PII detection)
 if (statusCode >= 400 && statusCode < 500) {
-    errorMessage = `⚠️ Request Issue (${statusCode}):\n\n${errorMessage}`;
+    errorMessage = `⚠️ Your request could not be fulfilled\n\n${errorMessage}`;
 }
 // For 5XX errors (server errors)
 else if (statusCode >= 500) {
-    errorMessage = `❌ Server Error (${statusCode}):\n\n${errorMessage}`;
+    errorMessage = `❌ Your request could not be fulfilled\n\n${errorMessage}`;
 }
 ```
 
