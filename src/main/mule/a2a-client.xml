@@ -23,8 +23,43 @@ http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/
 	<!-- Serve the main UI -->
 	<flow name="serve-ui-flow" doc:id="serve-ui-flow">
 		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/" />
-		<set-payload value="A2A Client API is running. Use /api/chat, /api/onboard, /api/skills endpoints. For UI, go to http://localhost:8082" doc:name="Set Payload"/>
-		<set-variable value="#[{'Content-Type': 'text/plain'}]" doc:name="Set Variable" variableName="headers"/>
+		<ee:transform doc:name="Load HTML">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+readUrl("classpath://web/index.html", "text/plain")]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<set-variable value="#[{'Content-Type': 'text/html'}]" doc:name="Set Variable" variableName="headers"/>
+	</flow>
+	
+	<!-- Serve CSS files -->
+	<flow name="serve-css-flow" doc:id="serve-css-flow">
+		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/assets/styles.css" />
+		<ee:transform doc:name="Load CSS">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+readUrl("classpath://web/assets/styles.css", "text/plain")]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<set-variable value="#[{'Content-Type': 'text/css'}]" doc:name="Set Variable" variableName="headers"/>
+	</flow>
+	
+	<!-- Serve JS files -->
+	<flow name="serve-js-flow" doc:id="serve-js-flow">
+		<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/assets/app.js" />
+		<ee:transform doc:name="Load JS">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+readUrl("classpath://web/assets/app.js", "text/plain")]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<set-variable value="#[{'Content-Type': 'application/javascript'}]" doc:name="Set Variable" variableName="headers"/>
 	</flow>
 
 
