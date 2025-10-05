@@ -191,8 +191,21 @@ output application/json
 ---
 {
 	success: false,
-	error: "Failed to communicate with agent: " ++ (error.description default "Unknown error"),
-	details: error.detailedDescription default error.cause.message default "",
+	error: do {
+		var statusCode = error.errorMessage.statusCode default 0
+		var responseBody = error.errorMessage.payload default ""
+		---
+		if (statusCode >= 400 and statusCode < 500)
+			// For 4XX errors, show the full error message (like PII detection)
+			responseBody as String default (error.description default "Unknown client error")
+		else if (statusCode >= 500)
+			// For 5XX errors, show a generic server error message
+			"Server error occurred (Status " ++ statusCode as String ++ "). The agent may be experiencing issues."
+		else
+			// For other errors, show the default error description
+			error.description default "Unknown error"
+	},
+	statusCode: error.errorMessage.statusCode default null,
 	errorType: error.errorType default "UNKNOWN",
 	agentUrl: vars.agentUrl,
 	timestamp: now()

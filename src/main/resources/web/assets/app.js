@@ -350,8 +350,23 @@ class A2AClient {
                 }
                 this.addChatMessage(messageText, 'agent', false, debugInfo);
             } else {
-                // Format error message with icon and better styling
-                const errorMessage = `❌ Request failed with the following issue:\n\n${result.error}`;
+                // Format error message based on status code
+                let errorMessage = result.error;
+                const statusCode = result.statusCode || response.status;
+                
+                // For 4XX errors (client errors like PII detection)
+                if (statusCode >= 400 && statusCode < 500) {
+                    errorMessage = `⚠️ Request Issue (${statusCode}):\n\n${errorMessage}`;
+                }
+                // For 5XX errors (server errors)
+                else if (statusCode >= 500) {
+                    errorMessage = `❌ Server Error (${statusCode}):\n\n${errorMessage}`;
+                }
+                // For other errors
+                else {
+                    errorMessage = `❌ Request failed:\n\n${errorMessage}`;
+                }
+                
                 this.addChatMessage(errorMessage, 'error', false, debugInfo);
             }
         } catch (error) {
@@ -376,7 +391,7 @@ class A2AClient {
                 timestamp: new Date().toISOString()
             };
             
-            this.addChatMessage('❌ Request failed with the following issue:\n\nNetwork error occurred while sending message', 'error', false, debugInfo);
+            this.addChatMessage('❌ Network Error:\n\nFailed to connect to the agent. Please check your connection and try again.', 'error', false, debugInfo);
         }
     }
 

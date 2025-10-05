@@ -165,11 +165,25 @@ def chat_with_agent():
                         'timestamp': datetime.now().isoformat()
                     })
             else:
-                return jsonify({
-                    'success': False,
-                    'error': f"Agent returned status {response.status_code}: {response.text[:200]}",
-                    'timestamp': datetime.now().isoformat()
-                }), response.status_code
+                # Handle different error status codes
+                error_message = response.text
+                
+                # For 4XX errors, show the full error message (like PII detection)
+                if 400 <= response.status_code < 500:
+                    return jsonify({
+                        'success': False,
+                        'error': error_message,
+                        'statusCode': response.status_code,
+                        'timestamp': datetime.now().isoformat()
+                    }), response.status_code
+                # For 5XX errors, show a generic server error message
+                else:
+                    return jsonify({
+                        'success': False,
+                        'error': f"Server error occurred (Status {response.status_code}). The agent may be experiencing issues.",
+                        'statusCode': response.status_code,
+                        'timestamp': datetime.now().isoformat()
+                    }), response.status_code
                 
         except requests.exceptions.Timeout:
             return jsonify({
