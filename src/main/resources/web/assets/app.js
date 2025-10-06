@@ -350,24 +350,34 @@ class A2AClient {
                 }
                 this.addChatMessage(messageText, 'agent', false, debugInfo);
             } else {
-                // Format error message based on status code
-                let errorMessage = result.error;
+                // Format error message gracefully
                 const statusCode = result.statusCode || response.status;
+                let actualErrorMessage = result.error;
                 
-                // For 4XX errors (client errors like PII detection)
-                if (statusCode >= 400 && statusCode < 500) {
-                    errorMessage = `⚠️ Your request could not be fulfilled\n\n${errorMessage}`;
-                }
-                // For 5XX errors (server errors)
-                else if (statusCode >= 500) {
-                    errorMessage = `❌ Your request could not be fulfilled\n\n${errorMessage}`;
-                }
-                // For other errors
-                else {
-                    errorMessage = `❌ Your request could not be fulfilled\n\n${errorMessage}`;
+                // Extract the actual error message if it's an object
+                if (typeof actualErrorMessage === 'object') {
+                    if (actualErrorMessage.error) {
+                        actualErrorMessage = actualErrorMessage.error;
+                    } else if (actualErrorMessage.message) {
+                        actualErrorMessage = actualErrorMessage.message;
+                    } else {
+                        actualErrorMessage = JSON.stringify(actualErrorMessage, null, 2);
+                    }
                 }
                 
-                this.addChatMessage(errorMessage, 'error', false, debugInfo);
+                // Format with emoji and graceful message
+                let formattedMessage;
+                if (statusCode === 401) {
+                    formattedMessage = `❌ Your request could not be fulfilled due to the following reason:\n\n${actualErrorMessage}`;
+                } else if (statusCode >= 400 && statusCode < 500) {
+                    formattedMessage = `⚠️ Your request could not be fulfilled due to the following reason:\n\n${actualErrorMessage}`;
+                } else if (statusCode >= 500) {
+                    formattedMessage = `❌ Your request could not be fulfilled due to the following reason:\n\n${actualErrorMessage}`;
+                } else {
+                    formattedMessage = `❌ Your request could not be fulfilled due to the following reason:\n\n${actualErrorMessage}`;
+                }
+                
+                this.addChatMessage(formattedMessage, 'error', false, debugInfo);
             }
         } catch (error) {
             console.error('Chat error:', error);
@@ -391,7 +401,7 @@ class A2AClient {
                 timestamp: new Date().toISOString()
             };
             
-            this.addChatMessage('❌ Your request could not be fulfilled\n\nFailed to connect to the agent. Please check your connection and try again.', 'error', false, debugInfo);
+            this.addChatMessage('❌ Your request could not be fulfilled due to the following reason:\n\nFailed to connect to the agent. Please check your connection and try again.', 'error', false, debugInfo);
         }
     }
 
